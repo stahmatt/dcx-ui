@@ -34,8 +34,8 @@ class Settings extends PureComponent {
       } = await response.json();
 
       const basicAuth = atob(auth.replace('Basic ', '')).split(':');
-      const username = basicAuth[0];
-      const password = basicAuth[1];
+      const username = basicAuth[0] || '';
+      const password = basicAuth[1] || '';
 
       this.setState({
         username,
@@ -68,7 +68,9 @@ class Settings extends PureComponent {
       flowControl,
       autoDisableAP
     } = this.state;
-    const auth = `Basic ${btoa(`${username}:${password}`)}`;
+    // Empty credentials mean "no basic auth" on the firmware side
+    const auth =
+      username || password ? `Basic ${btoa(`${username}:${password}`)}` : '';
 
     const formData = new FormData();
     formData.append('apSsid', apSsid);

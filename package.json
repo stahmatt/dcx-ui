@@ -45,7 +45,8 @@
   "dependencies": {},
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build && mv build dist",
+    "build": "react-scripts --openssl-legacy-provider build && mv build dist",
+    "prepare": "rm -rf dist && npm run build",
     "test": "react-scripts test --env=jsdom",
     "eject": "react-scripts eject",
     "lint": "xo",
