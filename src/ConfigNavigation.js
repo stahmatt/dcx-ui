@@ -28,7 +28,8 @@ class ConfigNavigation extends Component {
     free: PropTypes.number,
     currentBreakpoint: PropTypes.string.isRequired,
     onChange: PropTypes.func.isRequired,
-    onSelectDevice: PropTypes.func.isRequired
+    onSelectDevice: PropTypes.func.isRequired,
+    onImport: PropTypes.func.isRequired
   };
 
   state = {};
@@ -58,9 +59,11 @@ class ConfigNavigation extends Component {
       free,
       onChange,
       onSelectDevice,
+      onImport,
       currentBreakpoint
     } = this.props;
     const isXs = currentBreakpoint === 'xs';
+    const selectedDevice = devices.find(({id}) => id === selected);
 
     return (
       <Navbar
@@ -81,7 +84,12 @@ class ConfigNavigation extends Component {
         {device && device.isReady && (
           <Localization setup={device.setup} isXs={isXs} onChange={onChange} />
         )}
-        <Config isXs={isXs} />
+        <Config
+          isXs={isXs}
+          device={device}
+          deviceName={selectedDevice ? selectedDevice.name : ''}
+          onImport={onImport}
+        />
       </Navbar>
     );
   }

@@ -8,10 +8,19 @@ import PropTypes from 'prop-types';
 import Connection from './Connection';
 import Settings from './Settings';
 import Upload from './Upload';
+import PresetManager from './PresetManager';
 
 class Config extends PureComponent {
+  static defaultProps = {
+    device: null,
+    deviceName: ''
+  };
+
   static propTypes = {
-    isXs: PropTypes.bool.isRequired
+    isXs: PropTypes.bool.isRequired,
+    device: PropTypes.object,
+    deviceName: PropTypes.string,
+    onImport: PropTypes.func.isRequired
   };
 
   state = {};
@@ -21,7 +30,7 @@ class Config extends PureComponent {
   };
 
   render() {
-    const {isXs} = this.props;
+    const {isXs, device, deviceName, onImport} = this.props;
     const {showModal} = this.state;
 
     return (
@@ -43,6 +52,12 @@ class Config extends PureComponent {
             onSelect={() => this.handleShowModal('settings')}
           >
             Settings
+          </NavDropdown.Item>
+          <NavDropdown.Item
+            eventKey="presets"
+            onSelect={() => this.handleShowModal('presets')}
+          >
+            Export / Import
           </NavDropdown.Item>
           <NavDropdown.Item
             eventKey="upload"
@@ -74,6 +89,25 @@ class Config extends PureComponent {
           </Modal.Header>
           <Modal.Body>
             <Settings />
+          </Modal.Body>
+          <Modal.Footer>
+            <Button onClick={() => this.handleShowModal(false)}>Close</Button>
+          </Modal.Footer>
+        </Modal>
+        <Modal
+          size="lg"
+          show={showModal === 'presets'}
+          onHide={() => this.handleShowModal(false)}
+        >
+          <Modal.Header closeButton>
+            <Modal.Title>Export / Import</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            <PresetManager
+              device={device}
+              deviceName={deviceName}
+              onImport={onImport}
+            />
           </Modal.Body>
           <Modal.Footer>
             <Button onClick={() => this.handleShowModal(false)}>Close</Button>

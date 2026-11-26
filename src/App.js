@@ -148,6 +148,66 @@ class App extends Component {
     }
   };
 
+  // Sends a preset diff in chunks. State polling is paused until the device
+  // has had time to report the new values.
+  handleImport = async (commands) => {
+    const chunkSize = 50;
+    let applied = 0;
+    this.invalidateUntil = new Date(8640000000000000);
+
+    try {
+      for (let i = 0; i < commands.length; i += chunkSize) {
+        const {device: oldDevice, selected} = this.state;
+        const device = cloneDeep(oldDevice);
+        const chunk = commands.slice(i, i + chunkSize);
+        const data = Parser.serializeCommands(selected, device, chunk);
+
+        // eslint-disable-next-line no-await-in-loop
+        const response = await fetch(`/api/commands`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {'Content-Type': 'application/binary'},
+          body: data
+        });
+        if (!response.ok) {
+          throw new Error(
+            `Import stopped after ${applied} of ${commands.length} parameters.`
+          );
+        }
+
+        applied = i + chunk.length;
+        this.setState({device});
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+
+      // Read the state back from the device so the caller can verify it.
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      const response = await fetch(`api/state`, {credentials: 'same-origin'});
+      if (!response.ok) {
+        throw new Error(
+          'Could not read the device state to verify the import.'
+        );
+      }
+
+      const state = Parser.parseState(await response.arrayBuffer());
+      this.setState(state);
+      return state.device;
+    } catch (error) {
+      if (applied > 0 && applied < commands.length) {
+        throw new Error(
+          `${error.message} The device was partially updated; the remaining parameters were not sent.`
+        );
+      }
+
+      throw error;
+    } finally {
+      const invalidateUntil = new Date();
+      invalidateUntil.setSeconds(invalidateUntil.getSeconds() + 2);
+      this.invalidateUntil = invalidateUntil;
+    }
+  };
+
   handleDeviceSelect = async (selected) => {
     const oldSelected = this.state.selected;
     this.setState({selected});
@@ -213,6 +273,7 @@ class App extends Component {
           free={free}
           onChange={this.handleDeviceUpdate}
           onSelectDevice={this.handleDeviceSelect}
+          onImport={this.handleImport}
         />
         <ToastContainer />
       </div>
